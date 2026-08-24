@@ -4,7 +4,10 @@ import (
 	"be_dashboard/database"
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
+
+	"github.com/redis/go-redis/v9"
 )
 
 const CacheTTL = 5 * time.Minute
@@ -15,7 +18,7 @@ func GetFromCache(ctx context.Context, cacheKey string) ([]byte, bool, error) {
 	val, err := database.Redis.Get(ctx, cacheKey).Result()
 	if err != nil {
 		// Cache miss - key tidak ditemukan
-		if err.Error() == "redis: nil" {
+		if errors.Is(err, redis.Nil) {
 			return nil, false, nil
 		}
 		// Error lain (connection error, etc)

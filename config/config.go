@@ -28,7 +28,14 @@ func LoadEnv() {
         if err := godotenv.Load(); err != nil  {
                 panic("Failed to load .env file")
         }
-        db, _ := strconv.Atoi(os.Getenv("REDIS_DB"))
+	db := 0
+	if v := os.Getenv("REDIS_DB"); v != "" {
+		parsed, err := strconv.Atoi(v)
+		if err != nil {
+			panic("Invalid REDIS_DB value: must be an integer")
+		}
+		db = parsed
+	}
 
         AppConfig = &Config{
                 DBHost:     os.Getenv("DB_HOST"),

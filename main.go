@@ -23,14 +23,16 @@ func main() {
 	// connect to redis
 	database.ConnectRedis()
 
-	//setup routes
+	//setup cors (harus sebelum SetupRoutes agar berlaku ke semua routes)
 	app := fiber.New()
-	routers.SetupRoutes(app)
 	app.Use(cors.New(cors.Config{AllowOrigins: "http://localhost:5173,https://www.reihan.biz.id",
 		AllowMethods:     "GET,POST,PUT,DELETE,PATCH,OPTIONS",
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization",
 		AllowCredentials: true, //jika pake jwt
 	}))
+
+	//setup routes
+	routers.SetupRoutes(app)
 
 	scheduler := gocron.NewScheduler(time.Local)
 
