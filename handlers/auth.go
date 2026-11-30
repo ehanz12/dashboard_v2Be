@@ -264,11 +264,16 @@ func GoogleAuthHandler(c *fiber.Ctx) error {
 
 	err = database.DB.Where("email = ?", email).First(&user).Error
 	if err != nil {
-		// User belum ada -> buat baru
+		// User belum ada -> buat baru dengan EmailVerified: false
+		verificationCode := utils.GenerateVerificationCode()
+		expireAt := time.Now().Add(24 * time.Hour)
+
 		user = models.Users{
-			Name:          name,
-			Email:         email,
-			EmailVerified: true,
+			Name:                 name,
+			Email:                email,
+			EmailVerified:        false,
+			VerificationCode:     verificationCode,
+			VerificationExpireAt: &expireAt,
 		}
 
 		if err := database.DB.Create(&user).Error; err != nil {
@@ -276,18 +281,36 @@ func GoogleAuthHandler(c *fiber.Ctx) error {
 				"error": "failed to create user",
 			})
 		}
-	} else {
-		// User sudah ada -> langsung verifikasi
-		if !user.EmailVerified {
-			user.EmailVerified = true
-			user.VerificationCode = ""
-			user.VerificationExpireAt = nil
 
-			if err := database.DB.Save(&user).Error; err != nil {
-				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-					"error": "failed to update user verification status",
-				})
+		_ = services.SendVerificationEmail(user.Email, verificationCode)
+
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"error":          "email_not_verified",
+			"message":        "email not verified. Please check your email for verification code.",
+			"email_verified": false,
+			"email":          user.Email,
+		})
+	} else {
+		// User sudah ada -> cek apakah email_verified
+		if !user.EmailVerified {
+			if user.VerificationCode == "" || user.VerificationExpireAt == nil || time.Now().After(*user.VerificationExpireAt) {
+				newCode := utils.GenerateVerificationCode()
+				expireAt := time.Now().Add(24 * time.Hour)
+				user.VerificationCode = newCode
+				user.VerificationExpireAt = &expireAt
+				if err := database.DB.Save(&user).Error; err == nil {
+					_ = services.SendVerificationEmail(user.Email, newCode)
+				}
+			} else {
+				_ = services.SendVerificationEmail(user.Email, user.VerificationCode)
 			}
+
+			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+				"error":          "email_not_verified",
+				"message":        "email not verified. Please check your email for verification code.",
+				"email_verified": false,
+				"email":          user.Email,
+			})
 		}
 	}
 
