@@ -20,8 +20,6 @@ func main() {
 	services.InitFirebase()
 	// connect to database
 	database.Connect()
-	// connect to redis
-	database.ConnectRedis()
 
 	//setup cors (harus sebelum SetupRoutes agar berlaku ke semua routes)
 	app := fiber.New()
