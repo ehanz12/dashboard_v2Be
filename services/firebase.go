@@ -28,6 +28,18 @@ func SendPushNotification(
 	title string,
 	body string,
 ) error {
+	return SendPushNotificationWithData(token, title, body, nil, "")
+}
+
+// SendPushNotificationWithData sends an FCM notification with optional data
+// payload and a specific Android notification channel.
+func SendPushNotificationWithData(
+	token string,
+	title string,
+	body string,
+	data map[string]string,
+	androidChannelID string,
+) error {
 
 	message := &messaging.Message{
 		Token: token,
@@ -35,6 +47,18 @@ func SendPushNotification(
 			Title: title,
 			Body:  body,
 		},
+		Data: data,
+	}
+
+	if androidChannelID != "" {
+		message.Android = &messaging.AndroidConfig{
+			Priority: "high",
+			Notification: &messaging.AndroidNotification{
+				ChannelID: androidChannelID,
+				Icon:      "ic_notification",
+				Sound:     "default",
+			},
+		}
 	}
 
 	_, err := FCMClient.Send(

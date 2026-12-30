@@ -3,12 +3,13 @@ package mappers
 import (
 	"be_dashboard/dto/responses"
 	"be_dashboard/models"
+	"be_dashboard/utils"
 )
 
 func ToTaskResponse(t models.Task) responses.TaskResponse {
 	var dueDateStr *string
 	if t.DueDate != nil {
-		formatted := t.DueDate.Format("2006-01-02 15:04:05")
+		formatted := t.DueDate.In(utils.Jakarta).Format("2006-01-02 15:04:05")
 		dueDateStr = &formatted
 	}
 

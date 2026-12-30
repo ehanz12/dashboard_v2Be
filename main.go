@@ -38,6 +38,10 @@ func main() {
 		cron.CheckHabitReminders()
 	})
 
+	scheduler.Every(1).Minute().Do(func() {
+		cron.CheckTaskReminders()
+	})
+
 	scheduler.StartAsync()
 	// routers.PrintRoutes(app)
 	//start server

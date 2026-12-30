@@ -6,9 +6,20 @@ import (
 	"be_dashboard/dto/responses"
 	"be_dashboard/mappers"
 	"be_dashboard/models"
+	"be_dashboard/utils"
 	"errors"
 	"time"
 )
+
+func parseDueDate(value string) (time.Time, error) {
+	if t, err := time.ParseInLocation("2006-01-02 15:04:05", value, utils.Jakarta); err == nil {
+		return t, nil
+	}
+	if t, err := time.ParseInLocation("2006-01-02", value, utils.Jakarta); err == nil {
+		return t, nil
+	}
+	return time.Time{}, errors.New("invalid due_date format, must be YYYY-MM-DD HH:MM:SS or YYYY-MM-DD")
+}
 
 func GetTasksByUserID(userID string, completed *bool) ([]responses.TaskResponse, error) {
 	var tasks []models.Task
@@ -38,18 +49,12 @@ func CreateTaskService(userID string, req requests.CreateTaskRequest) (responses
 
 	var parsedDueDate *time.Time
 	if req.DueDate != nil && *req.DueDate != "" {
-		t, err := time.Parse("2006-01-02 15:04:05", *req.DueDate)
+		t, err := parseDueDate(*req.DueDate)
 		if err != nil {
-			// Coba alternatif format tanggal saja
-			t2, err2 := time.Parse("2006-01-02", *req.DueDate)
-			if err2 != nil {
-				tx.Rollback()
-				return responses.TaskResponse{}, errors.New("invalid due_date format, must be YYYY-MM-DD HH:MM:SS or YYYY-MM-DD")
-			}
-			parsedDueDate = &t2
-		} else {
-			parsedDueDate = &t
+			tx.Rollback()
+			return responses.TaskResponse{}, err
 		}
+		parsedDueDate = &t
 	}
 
 	quadrant := req.Quadrant
@@ -107,17 +112,12 @@ func UpdateTaskService(userID string, id string, req requests.UpdateTaskRequest)
 		if *req.DueDate == "" {
 			task.DueDate = nil
 		} else {
-			t, err := time.Parse("2006-01-02 15:04:05", *req.DueDate)
+			t, err := parseDueDate(*req.DueDate)
 			if err != nil {
-				t2, err2 := time.Parse("2006-01-02", *req.DueDate)
-				if err2 != nil {
-					tx.Rollback()
-					return responses.TaskResponse{}, errors.New("invalid due_date format, must be YYYY-MM-DD HH:MM:SS or YYYY-MM-DD")
-				}
-				task.DueDate = &t2
-			} else {
-				task.DueDate = &t
+				tx.Rollback()
+				return responses.TaskResponse{}, err
 			}
+			task.DueDate = &t
 		}
 	}
 
