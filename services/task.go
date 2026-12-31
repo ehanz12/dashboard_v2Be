@@ -171,6 +171,13 @@ func DeleteTaskService(userID string, id string) error {
 		return errors.New("task not found")
 	}
 
+	// Hapus log reminder manual karena task_reminder_logs sengaja tidak memakai
+	// foreign key agar tidak terikat pada collation kolom tasks.id di server.
+	if err := tx.Where("task_id = ?", id).Delete(&models.TaskReminderLog{}).Error; err != nil {
+		tx.Rollback()
+		return errors.New("failed to delete task reminder logs")
+	}
+
 	if err := tx.Delete(&task).Error; err != nil {
 		tx.Rollback()
 		return errors.New("failed to delete task")

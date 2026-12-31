@@ -15,8 +15,7 @@ CREATE TABLE task_reminder_logs (
 
     PRIMARY KEY (id),
     UNIQUE KEY idx_task_reminder_date (task_id, reminder_date),
-    INDEX idx_task_reminder_user_date (user_id, reminder_date),
-    CONSTRAINT fk_task_reminder_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
+    INDEX idx_task_reminder_user_date (user_id, reminder_date)
 ) ENGINE=InnoDB;
 
 CREATE INDEX idx_tasks_reminder_lookup ON tasks (is_completed, due_date);

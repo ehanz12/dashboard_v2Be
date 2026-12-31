@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-co-op/gocron"
 	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/compress"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 )
 
@@ -22,7 +23,14 @@ func main() {
 	database.Connect()
 
 	//setup cors (harus sebelum SetupRoutes agar berlaku ke semua routes)
-	app := fiber.New()
+	app := fiber.New(fiber.Config{
+		DisableStartupMessage: false,
+		Immutable:             true,
+	})
+	// Kompresi response JSON agar transfer data lebih hemat & cepat.
+	app.Use(compress.New(compress.Config{
+		Level: compress.LevelBestSpeed,
+	}))
 	app.Use(cors.New(cors.Config{AllowOrigins: "http://localhost:5173,https://www.reihan.biz.id",
 		AllowMethods:     "GET,POST,PUT,DELETE,PATCH,OPTIONS",
 		AllowHeaders:     "Origin, Content-Type, Accept, Authorization",
@@ -40,6 +48,12 @@ func main() {
 
 	scheduler.Every(1).Minute().Do(func() {
 		cron.CheckTaskReminders()
+	})
+
+	// Jalankan transaksi berulang sekali saat startup lalu tiap jam.
+	go cron.CheckRecurringTransactions()
+	scheduler.Every(1).Hour().Do(func() {
+		cron.CheckRecurringTransactions()
 	})
 
 	scheduler.StartAsync()

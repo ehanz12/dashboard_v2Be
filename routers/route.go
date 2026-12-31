@@ -2,9 +2,9 @@ package routers
 
 import (
 	// "fmt"
-	"time"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/limiter"
+	"time"
 )
 
 func SetupRoutes(app *fiber.App) {
@@ -45,6 +45,14 @@ func SetupRoutes(app *fiber.App) {
 	SetupDashboardRoutes(api)
 	//setup route analytics
 	SetupAnalyticsRoutes(api)
+	//setup route goals
+	SetupGoalRoutes(api)
+	//setup route reports
+	SetupReportRoutes(api)
+	//setup route recurring transactions
+	SetupRecurringRoutes(api)
+	//setup route budgets
+	SetupBudgetRoutes(api)
 }
 
 // func PrintRoutes(app *fiber.App) {
